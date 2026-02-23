@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Deduction Detective: The 20-Item Audit Challenge</title>
+    <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --neon-green: #deff9a; 
+            --dark-bg: #0a0a0a; 
+            --card-bg: #1a1a1a; 
+            --error: #ff6b6b;
+            --success: #9afff5;
+            --neon-blue: #9afff5;
+        }
+        
+        * { box-sizing: border-box; }
+        body { 
+            font-family: 'Urbanist', sans-serif; 
+            background: var(--dark-bg); 
+            color: #fff; 
+            margin: 0; 
+            padding: 20px; 
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container { max-width: 800px; width: 100%; text-align: center; padding-top: 20px; }
+        
+        h1 { color: var(--neon-green); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 5px; }
+        .subtitle { color: #888; margin-bottom: 30px; font-size: 14px; }
+        
+        .stats-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid #333;
+        }
+
+        .stat-label { font-size: 12px; text-transform: uppercase; color: #888; }
+        .stat-val { font-size: 28px; font-weight: 700; color: var(--neon-green); }
+
+        .item-card { 
+            background: var(--card-bg); 
+            border: 2px solid #333; 
+            padding: 40px; 
+            border-radius: 20px; 
+            margin-bottom: 20px; 
+            min-height: 280px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            transition: 0.3s;
+        }
+
+        .item-desc { font-size: 22px; line-height: 1.4; margin-bottom: 10px; }
+        .item-price { font-size: 32px; font-weight: 700; color: var(--neon-green); margin-bottom: 30px; }
+
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+        button { 
+            padding: 18px; 
+            border-radius: 10px; 
+            font-weight: 700; 
+            cursor: pointer; 
+            font-size: 16px; 
+            text-transform: uppercase;
+            transition: 0.2s;
+        }
+
+        .btn-deduct { background: var(--neon-green); color: #000; border: none; }
+        .btn-reject { background: transparent; color: #fff; border: 2px solid #444; }
+        
+        button:hover { transform: scale(1.02); opacity: 0.9; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .feedback { 
+            min-height: 90px; 
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 12px;
+            font-size: 17px;
+            line-height: 1.5;
+            background: rgba(0,0,0,0.3);
+            display: none;
+            text-align: left;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #222;
+            margin-bottom: 30px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        #progress-fill { height: 100%; background: var(--neon-green); width: 0%; transition: width 0.3s; }
+
+        /* SUMMARY / EXPORT SECTION */
+        .summary-box { text-align: left; background: var(--card-bg); padding: 40px; border-radius: 24px; border: 1px solid var(--neon-blue); }
+        .summary-header { text-align: center; margin-bottom: 30px; }
+        .summary-header h2 { color: var(--neon-blue); font-size: 36px; margin: 0; }
+        
+        .export-controls { margin-top: 30px; border-top: 1px solid #333; padding-top: 30px; }
+        .input-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+        input { background: #222; border: 1px solid #444; color: #fff; padding: 15px; border-radius: 8px; font-size: 18px; }
+        .btn-export { background: var(--neon-blue); color: #000; border: none; width: 100%; }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Deduction Detective</h1>
+        <p class="subtitle">20 Decisions | Recordkeeping & Tax Strategy (TEKS 4B)</p>
+        
+        <div id="game-ui">
+            <div class="progress-bar"><div id="progress-fill"></div></div>
+
+            <div class="stats-container">
+                <div class="stat-box">
+                    <div class="stat-label">Potential Tax Savings</div>
+                    <div class="stat-val">$<span id="savings">0</span></div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Audit Accuracy</div>
+                    <div class="stat-val"><span id="accuracy">100</span>%</div>
+                </div>
+            </div>
+
+            <div id="game-area">
+                <div class="item-card">
+                    <div id="desc" class="item-desc">Initializing Audit...</div>
+                    <div id="price" class="item-price"></div>
+                    <div class="btn-group">
+                        <button class="btn-deduct" onclick="handleChoice(true)">Claim Deduction</button>
+                        <button class="btn-reject" onclick="handleChoice(false)">Reject Expense</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="feedback" class="feedback"></div>
+        </div>
+
+        <div id="summary-area" class="hidden">
+            <div class="summary-box">
+                <div class="summary-header">
+                    <h2 id="summary-title">AUDIT COMPLETE</h2>
+                    <p id="summary-grade" style="font-size: 20px; margin-top: 10px;"></p>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                    <div class="stat-box">
+                        <div class="stat-label">Final Accuracy</div>
+                        <div class="stat-val" id="final-acc">0%</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Deductions Found</div>
+                        <div class="stat-val" id="final-savings">$0</div>
+                    </div>
+                </div>
+
+                <div class="export-controls">
+                    <h3>Finalize Your Audit Report</h3>
+                    <p style="color: #888; font-size: 14px; margin-bottom: 20px;">Enter your name to generate the download file for turn-in.</p>
+                    <div class="input-group">
+                        <label style="font-weight: 700; text-transform: uppercase; font-size: 12px; color: var(--neon-blue);">Student Full Name</label>
+                        <input type="text" id="student-name" placeholder="First and Last Name">
+                    </div>
+                    <button class="btn-export" onclick="exportData()">Download Audit Report (.txt)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const scenarios = [
+            { desc: "Monthly Adobe Creative Cloud subscription used for client video projects.", price: 55, deduct: true, why: "Ordinary and necessary software for a digital business." },
+            { desc: "A tailored designer suit for an in-person awards gala.", price: 650, deduct: false, why: "Clothing suitable for general use is never deductible, even if worn only for business." },
+            { desc: "High-speed business fiber internet for your dedicated home office.", price: 85, deduct: true, why: "Essential utility for virtual office operations." },
+            { desc: "Late fee from the bank because you forgot to pay your office rent on time.", price: 40, deduct: false, why: "Penalties and fines paid for legal or contractual failures are not deductible." },
+            { desc: "Dinner at a restaurant with a potential new client to discuss a contract.", price: 45, deduct: true, why: "Business meals are deductible (usually at 50%) if actual business is discussed." },
+            { desc: "Gym membership 'to stay fit and productive' for long work days.", price: 60, deduct: false, why: "Personal health and fitness is a personal expense, not a business one." },
+            { desc: "Branded stickers and pens with your logo to send out to clients.", price: 120, deduct: true, why: "Marketing and advertising materials are 100% deductible." },
+            { desc: "Ergonomic standing desk for your remote workspace.", price: 400, deduct: true, why: "Necessary office furniture is a valid business asset/expense." },
+            { desc: "Premium tickets to a tech conference where you 'might' meet a client.", price: 900, deduct: false, why: "Current tax laws have strictly limited entertainment deductions unless the event is specifically for education." },
+            { desc: "Online certificate course in 'Advanced Cybersecurity'.", price: 300, deduct: true, why: "Education that maintains or improves skills for your current trade is deductible." },
+            { desc: "Gasoline for your car to commute from your home to a local co-working space.", price: 35, deduct: false, why: "Commuting expenses from home to a primary place of work are considered personal." },
+            { desc: "Premium anti-virus and VPN subscription for your work laptop.", price: 15, deduct: true, why: "Cybersecurity tools are necessary to protect business assets." },
+            { desc: "A box of professional 'Thank You' cards for completed projects.", price: 20, deduct: true, why: "Small business gifts and client relations materials are valid deductions." },
+            { desc: "Professional haircut before a major video interview with a client.", price: 50, deduct: false, why: "Personal grooming is a personal expense, regardless of the business meeting." },
+            { desc: "A second, dedicated phone line used 100% for client calls.", price: 40, deduct: true, why: "A dedicated business line is fully deductible. A shared personal line is not." },
+            { desc: "Purchasing a 'rare skin' in a video game to look more professional on stream.", price: 25, deduct: false, why: "Virtual cosmetic items are generally considered personal entertainment, not a business necessity." },
+            { desc: "Annual PO Box rental to keep your home address private from clients.", price: 150, deduct: true, why: "Administrative costs for business privacy/mail are valid." },
+            { desc: "Designer sunglasses to 'protect your eyes' from your monitor's ring light.", price: 250, deduct: false, why: "Unless it is specialized medical safety equipment, eyewear is a personal expense." },
+            { desc: "Squarespace annual subscription for your business portfolio website.", price: 216, deduct: true, why: "Web hosting and domain fees are core digital business expenses." },
+            { desc: "Traffic ticket received while driving to deliver a hard drive to a client.", price: 180, deduct: false, why: "Fines for breaking the law (speeding) are never deductible, even on business trips." }
+        ];
+
+        let currentIndex = 0;
+        let savings = 0;
+        let accuracy = 100;
+        let mistakes = 0;
+        let canClick = true;
+        let log = [];
+
+        function init() {
+            showScenario();
+        }
+
+        function showScenario() {
+            if (currentIndex >= scenarios.length) {
+                showSummary();
+                return;
+            }
+            
+            const current = scenarios[currentIndex];
+            document.getElementById('desc').innerText = current.desc;
+            document.getElementById('price').innerText = "$" + current.price;
+            document.getElementById('progress-fill').style.width = (currentIndex / scenarios.length * 100) + "%";
+            document.getElementById('feedback').style.display = "none";
+            canClick = true;
+        }
+
+        function handleChoice(isClaiming) {
+            if (!canClick) return;
+            canClick = false;
+
+            const current = scenarios[currentIndex];
+            const feedback = document.getElementById('feedback');
+            feedback.style.display = "block";
+
+            const correct = (isClaiming === current.deduct);
+            
+            if (correct) {
+                feedback.innerHTML = `<span style="color: var(--success)">AUDIT PASSED:</span> ${current.why}`;
+                if (isClaiming) savings += current.price;
+            } else {
+                feedback.innerHTML = `<span style="color: var(--error)">AUDIT FAILURE:</span> ${current.why}`;
+                mistakes++;
+                if (isClaiming) savings -= 50; // Penalty for 'Fraud'
+            }
+
+            log.push({
+                desc: current.desc,
+                price: current.price,
+                claimed: isClaiming,
+                wasCorrect: correct,
+                legalReason: current.why
+            });
+
+            updateStats();
+            currentIndex++;
+            setTimeout(showScenario, 3500);
+        }
+
+        function updateStats() {
+            document.getElementById('savings').innerText = savings;
+            const currentAcc = Math.round(((currentIndex + 1 - mistakes) / (currentIndex + 1)) * 100);
+            document.getElementById('accuracy').innerText = currentAcc;
+        }
+
+        function showSummary() {
+            document.getElementById('game-ui').classList.add('hidden');
+            document.getElementById('summary-area').classList.remove('hidden');
+            
+            const finalAcc = Math.round(((scenarios.length - mistakes) / scenarios.length) * 100);
+            document.getElementById('final-acc').innerText = finalAcc + "%";
+            document.getElementById('final-savings').innerText = "$" + savings;
+
+            const title = document.getElementById('summary-title');
+            const grade = document.getElementById('summary-grade');
+
+            if (finalAcc === 100) {
+                title.innerText = "TAX STRATEGIST";
+                grade.innerText = "Perfect Score. Your virtual office is legally bulletproof.";
+            } else if (finalAcc >= 80) {
+                title.innerText = "QUALIFIED OWNER";
+                grade.innerText = "Solid work. You understand the core of 'Ordinary and Necessary'.";
+            } else {
+                title.innerText = "AUDIT WARNING";
+                title.style.color = "var(--error)";
+                grade.innerText = "You are claiming personal items as business. An audit would bankrupt you.";
+            }
+        }
+
+        function exportData() {
+            const name = document.getElementById('student-name').value;
+            if (!name) {
+                alert("Please enter your name to export your report.");
+                return;
+            }
+
+            const finalAcc = Math.round(((scenarios.length - mistakes) / scenarios.length) * 100);
+            
+            let content = `DEDUCTION DETECTIVE: AUDIT REPORT\n`;
+            content += `STUDENT: ${name}\n`;
+            content += `DATE: ${new Date().toLocaleDateString()}\n`;
+            content += `------------------------------------------\n`;
+            content += `FINAL SCORE: ${finalAcc}%\n`;
+            content += `TOTAL TAX SAVINGS: $${savings}\n`;
+            content += `MISTAKES MADE: ${mistakes}\n`;
+            content += `------------------------------------------\n\n`;
+            content += `ITEMIZED AUDIT LOG:\n\n`;
+
+            log.forEach((entry, i) => {
+                content += `[${i+1}] ${entry.desc}\n`;
+                content += `Amount: $${entry.price}\n`;
+                content += `Your Decision: ${entry.claimed ? "CLAIMED DEDUCTION" : "REJECTED EXPENSE"}\n`;
+                content += `Status: ${entry.wasCorrect ? "CORRECT" : "INCORRECT"}\n`;
+                content += `Legal Logic: ${entry.legalReason}\n\n`;
+            });
+
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = `Audit_Report_${name.replace(/\s+/g, '_')}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        init();
+    </script>
+</body>
+</html>
